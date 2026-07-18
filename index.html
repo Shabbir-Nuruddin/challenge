@@ -49,9 +49,32 @@
           <span class="btn-icon">✓</span>
           <span class="btn-text">Mark as Done</span>
         </button>
+        <button class="btn-partial-toggle" id="btn-partial-toggle">Only got partway? Log it anyway</button>
+
+        <div class="partial-form" id="partial-form">
+          <label class="partial-label">How far did you get? <span id="partial-percent-label">50%</span></label>
+          <input type="range" id="partial-slider" min="5" max="95" value="50" step="5" />
+          <input type="text" id="partial-note" class="partial-note" placeholder="e.g. 3 of 5 Juz, or 8km of 10km" maxlength="60" />
+          <div class="partial-actions">
+            <button class="btn-partial-save" id="btn-partial-save">Save Progress</button>
+            <button class="btn-partial-cancel" id="btn-partial-cancel">Cancel</button>
+          </div>
+        </div>
+
+        <div class="partial-state" id="partial-state">
+          <div class="partial-state-top">
+            <span class="partial-badge" id="partial-badge">60%</span>
+            <span id="partial-summary">You showed up. Progress is progress.</span>
+          </div>
+          <div class="partial-state-actions">
+            <button class="btn-link" id="btn-partial-edit">Edit</button>
+            <button class="btn-complete btn-complete-small" id="btn-mark-full">Mark Fully Done</button>
+          </div>
+        </div>
+
         <div class="done-state" id="done-state">
           <span class="done-check">✓</span>
-          <span>Done. That's who you are now.</span>
+          <span id="done-text">Done. That's who you are now.</span>
         </div>
       </div>
 

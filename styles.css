@@ -270,8 +270,130 @@ main {
   font-size: 0.8rem;
 }
 
-.today-card.completed .btn-complete { display: none; }
+.btn-partial-toggle {
+  display: block;
+  width: 100%;
+  background: none;
+  border: none;
+  color: var(--text-dimmer);
+  font-size: 0.85rem;
+  text-align: center;
+  padding: 12px 0 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.2s ease;
+}
+.btn-partial-toggle:hover { color: var(--text-dim); }
+
+.partial-form {
+  display: none;
+  margin-top: 16px;
+  padding: 18px;
+  border-radius: 14px;
+  background: rgba(242,181,68,0.05);
+  border: 1px solid var(--card-border);
+  animation: fade-up 0.3s ease both;
+}
+.partial-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  margin-bottom: 10px;
+}
+#partial-percent-label { color: var(--gold); font-weight: 800; }
+.partial-form input[type="range"] {
+  width: 100%;
+  accent-color: var(--gold);
+  margin-bottom: 14px;
+}
+.partial-note {
+  width: 100%;
+  background: var(--bg-2);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-size: 0.9rem;
+  margin-bottom: 14px;
+  font-family: inherit;
+}
+.partial-note::placeholder { color: var(--text-dimmer); }
+.partial-actions { display: flex; gap: 10px; }
+.btn-partial-save, .btn-partial-cancel {
+  flex: 1;
+  padding: 11px 16px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  border: none;
+}
+.btn-partial-save {
+  background: var(--gold);
+  color: #16130a;
+}
+.btn-partial-cancel {
+  background: transparent;
+  border: 1px solid var(--card-border);
+  color: var(--text-dim);
+}
+
+.partial-state {
+  display: none;
+  margin-top: 4px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: rgba(242,181,68,0.06);
+  border: 1px solid rgba(242,181,68,0.25);
+}
+.partial-state-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.partial-badge {
+  background: var(--gold);
+  color: #16130a;
+  font-weight: 800;
+  font-size: 0.8rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+#partial-summary { color: var(--text-dim); font-size: 0.9rem; }
+.partial-state-actions { display: flex; align-items: center; gap: 16px; }
+.btn-link {
+  background: none;
+  border: none;
+  color: var(--text-dimmer);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: 0;
+}
+.btn-complete-small { padding: 11px 18px; font-size: 0.88rem; flex: 1; }
+
+.today-card.not-started > .action-row > .btn-complete { display: flex; }
+.today-card.not-started .btn-partial-toggle { display: block; }
+
+.today-card.partial > .action-row > .btn-complete,
+.today-card.partial .btn-partial-toggle,
+.today-card.partial .done-state { display: none; }
+.today-card.partial .partial-state { display: block; }
+
+.today-card.completed > .action-row > .btn-complete,
+.today-card.completed .btn-partial-toggle,
+.today-card.completed .partial-state { display: none; }
 .today-card.completed .done-state { display: flex; }
+
+.today-card.showing-form > .action-row > .btn-complete,
+.today-card.showing-form .btn-partial-toggle { display: none; }
+.today-card.showing-form .partial-form { display: block; }
+.today-card.showing-form .partial-state { display: none; }
 
 .countdown-row {
   text-align: center;
@@ -366,11 +488,24 @@ main {
 }
 .cal-day:hover { transform: translateY(-2px); }
 
-.cal-day.locked {
-  color: #38373f;
-  cursor: default;
+.cal-day.upcoming {
+  color: #4d4b57;
 }
-.cal-day.locked:hover { transform: none; }
+
+.cal-day.partial {
+  background: linear-gradient(135deg, rgba(242,181,68,0.16), rgba(242,181,68,0.04));
+  border-color: rgba(242,181,68,0.35);
+  color: var(--gold-2);
+}
+.cal-day.partial::after {
+  content: attr(data-pct);
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  font-size: 0.5rem;
+  font-weight: 700;
+  color: var(--gold);
+}
 
 .cal-day.today {
   border-color: var(--gold);

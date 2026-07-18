@@ -1,14 +1,26 @@
 (function () {
-  const STORE_KEY = "thirty_challenge_v1";
+  const STORE_KEY = "thirty_challenge_v2";
 
   function loadState() {
     let raw;
     try { raw = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { raw = null; }
     if (!raw || !raw.startDate) {
-      raw = { startDate: todayKey(), completed: {} };
+      raw = migrateOldState() || { startDate: todayKey(), completed: {} };
       localStorage.setItem(STORE_KEY, JSON.stringify(raw));
     }
     return raw;
+  }
+
+  // Carry forward progress from the old boolean-only version, if present.
+  function migrateOldState() {
+    let old;
+    try { old = JSON.parse(localStorage.getItem("thirty_challenge_v1")); } catch (e) { old = null; }
+    if (!old || !old.startDate) return null;
+    const completed = {};
+    Object.keys(old.completed || {}).forEach((day) => {
+      if (old.completed[day]) completed[day] = { percent: 100, note: "", status: "done" };
+    });
+    return { startDate: old.startDate, completed };
   }
 
   function saveState(state) {
@@ -46,6 +58,19 @@
     cardQuote: document.getElementById("card-quote"),
     todayCard: document.getElementById("today-card"),
     btnComplete: document.getElementById("btn-complete"),
+    btnPartialToggle: document.getElementById("btn-partial-toggle"),
+    partialForm: document.getElementById("partial-form"),
+    partialSlider: document.getElementById("partial-slider"),
+    partialPercentLabel: document.getElementById("partial-percent-label"),
+    partialNote: document.getElementById("partial-note"),
+    btnPartialSave: document.getElementById("btn-partial-save"),
+    btnPartialCancel: document.getElementById("btn-partial-cancel"),
+    partialState: document.getElementById("partial-state"),
+    partialBadge: document.getElementById("partial-badge"),
+    partialSummary: document.getElementById("partial-summary"),
+    btnPartialEdit: document.getElementById("btn-partial-edit"),
+    btnMarkFull: document.getElementById("btn-mark-full"),
+    doneText: document.getElementById("done-text"),
     countdown: document.getElementById("countdown"),
     statCompleted: document.getElementById("stat-completed"),
     statPercent: document.getElementById("stat-percent"),
@@ -58,15 +83,32 @@
     modalInner: document.getElementById("detail-modal-inner"),
   };
 
-  function completedCount() {
-    return Object.keys(state.completed).filter((k) => state.completed[k]).length;
+  function entryFor(day) {
+    return state.completed[day] || null;
   }
 
+  function setEntry(day, percent, note) {
+    const status = percent >= 100 ? "done" : "partial";
+    state.completed[day] = { percent: Math.round(percent), note: note || "", status };
+    saveState(state);
+  }
+
+  function fullyDoneCount() {
+    return Object.values(state.completed).filter((e) => e.status === "done").length;
+  }
+
+  function totalEffortPercent() {
+    const sum = Object.values(state.completed).reduce((acc, e) => acc + (e.percent || 0), 0);
+    return Math.round(sum / totalDays);
+  }
+
+  // Any logged effort — partial or full — keeps the streak alive.
   function currentStreak() {
     let streak = 0;
     for (let d = currentDay; d >= 1; d--) {
-      if (state.completed[d]) streak++;
-      else if (d === currentDay) continue; // today not yet done doesn't break streak display
+      const e = entryFor(d);
+      if (e && e.percent > 0) streak++;
+      else if (d === currentDay) continue;
       else break;
     }
     return streak;
@@ -77,18 +119,35 @@
     els.dateLine.textContent = new Date().toLocaleDateString("en-US", opts);
   }
 
+  function getChallenge(day) {
+    return CHALLENGES.find((c) => c.day === day) || CHALLENGES[CHALLENGES.length - 1];
+  }
+
   function renderToday() {
-    const challenge = CHALLENGES.find((c) => c.day === currentDay) || CHALLENGES[CHALLENGES.length - 1];
+    const challenge = getChallenge(currentDay);
     els.cardDayBadge.textContent = `DAY ${currentDay}`;
     els.cardCategory.textContent = challenge.category;
     els.cardTitle.textContent = challenge.title;
     els.cardLine.textContent = challenge.line;
     els.cardQuote.textContent = `"${challenge.quote}"`;
 
-    const isDone = !!state.completed[currentDay];
-    els.todayCard.classList.toggle("completed", isDone);
+    const entry = entryFor(currentDay);
+    els.todayCard.classList.remove("not-started", "partial", "completed", "showing-form");
 
-    if (currentDay >= totalDays && isDone) {
+    if (!entry) {
+      els.todayCard.classList.add("not-started");
+    } else if (entry.status === "done") {
+      els.todayCard.classList.add("completed");
+      els.doneText.textContent = "Done. That's who you are now.";
+    } else {
+      els.todayCard.classList.add("partial");
+      els.partialBadge.textContent = entry.percent + "%";
+      els.partialSummary.textContent = entry.note
+        ? entry.note
+        : "You showed up. Progress is progress.";
+    }
+
+    if (currentDay >= totalDays && entry && entry.status === "done") {
       els.heroTitle.textContent = "You Finished the Month";
     } else {
       els.heroTitle.textContent = "Today's Challenge";
@@ -96,11 +155,11 @@
   }
 
   function renderStats() {
-    const done = completedCount();
+    const done = fullyDoneCount();
     els.statCompleted.textContent = done;
-    els.statPercent.textContent = Math.round((done / totalDays) * 100) + "%";
+    els.statPercent.textContent = totalEffortPercent() + "%";
     els.statRemaining.textContent = Math.max(totalDays - currentDay, 0);
-    els.progressFill.style.width = (done / totalDays) * 100 + "%";
+    els.progressFill.style.width = totalEffortPercent() + "%";
     els.streakNum.textContent = currentStreak();
 
     const messages = [
@@ -112,7 +171,7 @@
       [95, "The finish line is right there."],
       [100, "30 for 30. You did the hard thing, every single day."],
     ];
-    const pct = (done / totalDays) * 100;
+    const pct = totalEffortPercent();
     let msg = messages[0][1];
     for (const [threshold, text] of messages) {
       if (pct >= threshold) msg = text;
@@ -126,24 +185,40 @@
       const cell = document.createElement("div");
       cell.className = "cal-day";
       cell.textContent = c.day;
+      const entry = entryFor(c.day);
 
       if (c.day === currentDay) {
-        cell.classList.add(state.completed[c.day] ? "done" : "today");
+        if (entry && entry.status === "done") cell.classList.add("done");
+        else if (entry) { cell.classList.add("partial"); cell.dataset.pct = entry.percent + "%"; }
+        else cell.classList.add("today");
       } else if (c.day < currentDay) {
-        cell.classList.add(state.completed[c.day] ? "done" : "missed");
+        if (entry && entry.status === "done") cell.classList.add("done");
+        else if (entry) { cell.classList.add("partial"); cell.dataset.pct = entry.percent + "%"; }
+        else cell.classList.add("missed");
       } else {
-        cell.classList.add("locked");
+        cell.classList.add("upcoming");
       }
 
-      if (c.day <= currentDay) {
-        cell.addEventListener("click", () => openDetail(c));
-      }
+      cell.addEventListener("click", () => openDetail(c));
       els.calendarGrid.appendChild(cell);
     });
   }
 
   function openDetail(challenge) {
-    const isDone = !!state.completed[challenge.day];
+    const entry = entryFor(challenge.day);
+    let statusLine;
+    if (entry && entry.status === "done") {
+      statusLine = `<p style="color:#4ade80; font-weight:700; margin:0 0 16px;">✓ Completed</p>`;
+    } else if (entry) {
+      statusLine = `<p style="color:#f2b544; font-weight:700; margin:0 0 16px;">${entry.percent}% done${entry.note ? " — " + escapeHtml(entry.note) : ""}</p>`;
+    } else if (challenge.day < currentDay) {
+      statusLine = `<p style="color:#a55c5c; font-weight:700; margin:0 0 16px;">✕ Missed</p>`;
+    } else if (challenge.day === currentDay) {
+      statusLine = `<p style="color:#9a98a3; font-weight:700; margin:0 0 16px;">In progress</p>`;
+    } else {
+      statusLine = `<p style="color:#605f6b; font-weight:700; margin:0 0 16px;">Coming up on Day ${challenge.day}</p>`;
+    }
+
     els.modalInner.innerHTML = `
       <div class="card-top-row">
         <span class="day-badge">DAY ${challenge.day}</span>
@@ -152,13 +227,17 @@
       <h2 class="challenge-title">${challenge.title}</h2>
       <p class="challenge-line">${challenge.line}</p>
       <blockquote class="challenge-quote">"${challenge.quote}"</blockquote>
-      <p style="color:${isDone ? "#4ade80" : "#a55c5c"}; font-weight:700; margin:0 0 16px;">
-        ${isDone ? "✓ Completed" : (challenge.day < currentDay ? "✕ Missed" : "In progress")}
-      </p>
+      ${statusLine}
       <button id="modal-close" class="btn-complete" style="background:#1f1f27;color:#f3f2ee;box-shadow:none;">Close</button>
     `;
     els.modal.classList.add("open");
     document.getElementById("modal-close").addEventListener("click", closeDetail);
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
   }
 
   function closeDetail() {
@@ -169,7 +248,8 @@
   });
 
   function renderCountdown() {
-    if (!state.completed[currentDay]) return;
+    const entry = entryFor(currentDay);
+    if (!entry || entry.status !== "done") return;
     function tick() {
       const now = new Date();
       const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
@@ -191,8 +271,46 @@
   }
 
   els.btnComplete.addEventListener("click", () => {
-    state.completed[currentDay] = true;
-    saveState(state);
+    setEntry(currentDay, 100, "");
+    renderAll();
+    renderCountdown();
+    burstConfetti();
+  });
+
+  els.btnPartialToggle.addEventListener("click", () => {
+    els.todayCard.classList.add("showing-form");
+  });
+
+  els.btnPartialCancel.addEventListener("click", () => {
+    els.todayCard.classList.remove("showing-form");
+  });
+
+  els.partialSlider.addEventListener("input", () => {
+    els.partialPercentLabel.textContent = els.partialSlider.value + "%";
+  });
+
+  els.btnPartialSave.addEventListener("click", () => {
+    const percent = Number(els.partialSlider.value);
+    const note = els.partialNote.value.trim();
+    setEntry(currentDay, percent, note);
+    els.partialNote.value = "";
+    renderAll();
+    renderCountdown();
+  });
+
+  els.btnPartialEdit.addEventListener("click", () => {
+    const entry = entryFor(currentDay);
+    if (entry) {
+      els.partialSlider.value = entry.percent;
+      els.partialPercentLabel.textContent = entry.percent + "%";
+      els.partialNote.value = entry.note || "";
+    }
+    els.todayCard.classList.remove("partial");
+    els.todayCard.classList.add("showing-form");
+  });
+
+  els.btnMarkFull.addEventListener("click", () => {
+    setEntry(currentDay, 100, "");
     renderAll();
     renderCountdown();
     burstConfetti();
