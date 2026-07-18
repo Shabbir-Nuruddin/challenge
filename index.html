@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>30 — One Hard Thing a Day</title>
+<meta name="description" content="One genuinely difficult challenge every day for 30 days. Build the person you're trying to become." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔥</text></svg>" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+
+<header class="top">
+  <div class="brand">
+    <span class="flame">🔥</span>
+    <span class="brand-text">THIRTY</span>
+  </div>
+  <div class="streak-pill" id="streak-pill">
+    <span class="streak-num" id="streak-num">0</span>
+    <span class="streak-label">day streak</span>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow" id="date-line">—</p>
+    <h1 class="hero-title" id="hero-title">Today's Challenge</h1>
+    <p class="hero-sub">One hard thing. Every day. No exceptions.</p>
+  </section>
+
+  <section class="today-card-wrap">
+    <div class="today-card" id="today-card">
+      <div class="today-card-glow"></div>
+      <div class="card-top-row">
+        <span class="day-badge" id="card-day-badge">DAY 1</span>
+        <span class="category-badge" id="card-category">Soul</span>
+      </div>
+      <h2 class="challenge-title" id="card-title">—</h2>
+      <p class="challenge-line" id="card-line">—</p>
+      <blockquote class="challenge-quote" id="card-quote"></blockquote>
+
+      <div class="action-row">
+        <button class="btn-complete" id="btn-complete">
+          <span class="btn-icon">✓</span>
+          <span class="btn-text">Mark as Done</span>
+        </button>
+        <div class="done-state" id="done-state">
+          <span class="done-check">✓</span>
+          <span>Done. That's who you are now.</span>
+        </div>
+      </div>
+
+      <div class="countdown-row" id="countdown-row">
+        Next challenge unlocks in <span id="countdown">--:--:--</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="progress-section">
+    <div class="progress-stats">
+      <div class="stat">
+        <div class="stat-num" id="stat-completed">0</div>
+        <div class="stat-label">Completed</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num" id="stat-percent">0%</div>
+        <div class="stat-label">Of the month</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num" id="stat-remaining">30</div>
+        <div class="stat-label">Days left</div>
+      </div>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <p class="progress-msg" id="progress-msg">Day one starts now. Let's go.</p>
+  </section>
+
+  <section class="calendar-section">
+    <h3 class="calendar-title">The Path</h3>
+    <div class="calendar-grid" id="calendar-grid"></div>
+  </section>
+
+  <footer class="site-footer">
+    <p>Built for the version of you that doesn't quit.</p>
+  </footer>
+</main>
+
+<div class="detail-modal" id="detail-modal">
+  <div class="detail-modal-inner" id="detail-modal-inner"></div>
+</div>
+
+<script src="challenges.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
